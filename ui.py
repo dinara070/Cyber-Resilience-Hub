@@ -47,6 +47,7 @@ CSS = """<style>
 .stApp .st-key-r_OT button p{color:#fbbf24}
 .stApp .st-key-r_CISO button p{color:#34d399}
 .stApp .st-key-r_EXEC button p{color:#c084fc}
+.st-key-page [role="radiogroup"]{gap:2px}.st-key-page [role="radiogroup"] label{padding:8px}.st-key-page label p{font-size:13px}
 </style>"""
 
 
@@ -62,7 +63,7 @@ def header():
 
 
 def nav():
-    icons = ["home", "inventory_2", "bar_chart", "warning", "verified_user", "language"]
+    icons = ["home", "inventory_2", "bar_chart", "warning", "verified_user", "language", "map", "school"]
     count = L.metrics()["active"]
 
     def label(p):
