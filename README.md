@@ -5,8 +5,10 @@
     pip install -r requirements.txt
     streamlit run app.py
 
-- `app.py` — запуск і бічна панель
-- `views.py` — 6 екранів
+- `app.py` — запуск застосунку
+- `views.py`, `ui.py` — екрани, стиль, верхнє меню
+- `extras.py` — додаткові кнопки
+- `map_page.py` — карта області (основна дільниця: Шаргород) і тренажер
 - `logic.py` — стан, KPI, симуляції, дії
 - `data.json` — початкові дані
 - `.streamlit/config.toml` — темна тема
