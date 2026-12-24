@@ -100,7 +100,7 @@ def incidents():
         done, total = sum(c["done"] for c in inc["checklist"]), len(inc["checklist"])
         st.progress(done / total, text=f"Плейбук ізоляції: {done}/{total}")
         for n, step in enumerate(inc["checklist"]):
-            st.checkbox(step["text"], value=step["done"], key=f"{iid}_{n}",
+            st.checkbox(step["text"], value=step["done"], key=f"{iid}_{n}_{step['done']}",
                         on_change=L.toggle_step, args=(iid, n))
         with st.form("log", clear_on_submit=True):
             text = st.text_input("Новий запис у журнал рішень")
