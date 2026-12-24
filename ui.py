@@ -28,6 +28,25 @@ CSS = """<style>
 .bar{height:9px;border-radius:5px;background:#1e293b}.bar div{height:100%;border-radius:5px;background:#f59e0b}
 .st-key-matrix,[data-testid="stForm"]{background:#141b2b;border:1px solid #1e293b;border-radius:18px;padding:20px}
 .stButton button,.stDownloadButton button{border-radius:10px}
+/* читабельність незалежно від теми Streamlit */
+.stApp,.stApp :is(h1,h2,h3,h4,p,li,label,summary,[data-testid="stMetricValue"]),.kpi{color:#f1f5f9}
+.stApp [data-testid="stCaptionContainer"],.stApp [data-testid="stCaptionContainer"] p,.stApp .muted{color:#b6c2d4;opacity:1}
+.stApp :is(.stButton,.stDownloadButton,.stFormSubmitButton) button,.stApp [data-testid="stPopover"] button,
+.stApp [data-baseweb="select"]>div,.stApp [data-baseweb="input"],.stApp [data-baseweb="base-input"],.stApp input,
+.stApp [data-testid="stSelectbox"] div[role="group"],.stApp [data-testid="stExpander"] summary,
+[data-testid="stPopoverBody"],[data-baseweb="popover"] :is(ul,li),[role="listbox"],[role="option"]{background-color:#141b2b;color:#f1f5f9;border-color:#334155}
+[data-testid="stPopoverBody"] button{background:#1e293b;color:#f1f5f9}
+[data-testid="stPopoverBody"] button p,[role="option"] *{color:#f1f5f9}
+.stApp svg[data-baseweb="icon"]{fill:#f1f5f9}
+.stApp .st-key-sim [data-testid="stPopover"] button{background:linear-gradient(90deg,#f59e0b,#f97316)}
+.stApp .st-key-sim button :is(p,span,svg){color:#111}
+.stApp .st-key-page label:has(input:checked) p{color:#38bdf8}
+.st-key-page label div:has(+div [data-testid="stMarkdownContainer"]),
+.st-key-page label div:has(+[data-testid="stMarkdownContainer"]){display:none}
+.stApp .st-key-r_SOC button p{color:#38bdf8}
+.stApp .st-key-r_OT button p{color:#fbbf24}
+.stApp .st-key-r_CISO button p{color:#34d399}
+.stApp .st-key-r_EXEC button p{color:#c084fc}
 </style>"""
 
 
