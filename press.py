@@ -47,29 +47,69 @@ def phone(text):
             f'overflow-wrap:anywhere">{escape(text)}</div></div>')
 
 
-def composer():
-    left, right = st.columns([3, 2])
-    with left:
-        kind = st.selectbox("Ситуація", list(TEMPLATES))
-        area = st.selectbox("Район", ["Вінницький", "Гайсинський", "Жмеринський", "Могилів-Подільський",
-                                      "Тульчинський", "Хмільницький"])
-        when = st.time_input("Коли буде наступне оновлення")
-        text = st.text_area("Текст повідомлення",
-                            TEMPLATES[kind].format(area=area, time=f"{when:%H:%M}"),
-                            height=160, key=f"text_{kind}_{area}_{when}")
-        found = problems(text)
-        st.caption(f"Символів: {len(text)}")
-        if found:
-            st.html(f'<div style="color:#fbbf24">⚠️ Приберіть перед публікацією: {", ".join(found)}.</div>')
-        else:
-            st.html('<div style="color:#34d399">✓ Автоперевірка не знайшла ризикованих слів. '
-                    'Факти все одно перевірте.</div>')
-        if st.button("Передати на погодження", disabled=bool(found) or not text.strip()):
-            posts().insert(0, {"kind": kind, "area": f"{area} район", "text": text.strip(), "status": "Чернетка",
-                               "history": [f"{L.now()} {L.actor()}: створено"]})
-            st.toast("Чернетку додано в чергу")
-    with right:
+CHANNELS = {"📱 SMS": 134, "✈️ Telegram": 500, "🌐 Сайт": 1000, "📻 Радіо": 300}
+TONES = {"Стисло": ("", ""), "Спокійно": ("", " Дякуємо за розуміння."), "Терміново": ("Терміново! ", "")}
+TIPS = {"Без поради": "", "Зарядити пристрої": " Зарядіть телефони та ліхтарики.",
+        "Захистити техніку": " Вимкніть чутливу техніку з розеток, перевірте захист від перепадів.",
+        "Обережно з посиланнями": " Не переходьте за посиланнями з незнайомих повідомлень."}
+
+
+def preview(channel, text):
+    safe, now = escape(text), L.now()
+    if channel == "📻 Радіо":
+        seconds = max(1, round(len(text.split()) / 2.2))
+        bars = "".join(f'<i style="width:5px;height:{10 + (n * 17) % 38}px;background:#38bdf8;border-radius:3px"></i>'
+                       for n in range(34))
+        box("#f87171", f'<b style="color:#f87171">● В ЕФІРІ (демо)</b><div style="display:flex;gap:3px;'
+                       f'align-items:center;justify-content:center;height:60px">{bars}</div><p>{safe}</p>'
+                       f'<span style="color:#94a3b8">Читати приблизно {seconds} с</span>')
+    elif channel == "🌐 Сайт":
+        box("#38bdf8", f'<div style="color:#64748b;font-size:12px">● ● ●  voe.demo</div>'
+                       f'<div style="background:#3b2a0b;color:#fde68a;border-radius:10px;padding:12px;margin:10px 0">'
+                       f'<b>⚠️ Важливо для споживачів</b><p>{safe}</p></div>'
+                       f'<span style="color:#94a3b8;font-size:12px">Оновлено о {now}</span>')
+    elif channel == "✈️ Telegram":
+        box("#2aabee", f'<b style="color:#7dd3fc">ВОЕ, офіційний канал (демо)</b>'
+                       f'<div style="background:#1e3a5f;border-radius:16px 16px 16px 4px;padding:12px;margin-top:10px">'
+                       f'{safe}<div style="text-align:right;color:#94a3b8;font-size:12px">{now}</div></div>')
+    else:
         phone(text)
+
+
+def composer():
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        kind = st.pills("Ситуація", list(TEMPLATES), default=list(TEMPLATES)[0]) or list(TEMPLATES)[0]
+        channel = st.segmented_control("Канал", list(CHANNELS), default="📱 SMS") or "📱 SMS"
+        a, b = st.columns(2)
+        area = a.selectbox("Район", ["Вінницький", "Гайсинський", "Жмеринський", "Могилів-Подільський",
+                                     "Тульчинський", "Хмільницький"])
+        when = b.time_input("Наступне оновлення о")
+        a, b = st.columns(2)
+        tone = a.selectbox("Тон", list(TONES))
+        tip = b.selectbox("Порада людям", list(TIPS))
+        start, end = TONES[tone]
+        ready = start + TEMPLATES[kind].format(area=area, time=f"{when:%H:%M}") + TIPS[tip] + end
+        text = st.text_area("Текст повідомлення (можна редагувати)", ready, height=150,
+                            key=f"text_{kind}_{area}_{when}_{tone}_{tip}")
+    found = problems(text)
+    checks = [("Названо район", area in text), ("Є час оновлення", bool(re.search(r"\d{1,2}:\d{2}", text))),
+              ("Немає ризикованих слів", not found), ("Довжина підходить каналу", len(text) <= CHANNELS[channel]),
+              ("Є порада людям", bool(re.search(r"(?i)зверніться|зарядіть|вимкніть|не переходьте|перевірте", text)))]
+    score = sum(ok for _, ok in checks) * 20
+    with right:
+        preview(channel, text)
+        color = "#34d399" if score >= 80 else "#fbbf24" if score >= 60 else "#f87171"
+        items = "".join(f"<div>{'✅' if ok else '⬜'} {name}</div>" for name, ok in checks)
+        parts = 1 if len(text) <= 70 else -(-len(text) // 67)
+        box(color, f'<b>Готовність: <span style="color:{color}">{score}%</span></b>{items}'
+                   f'<div style="color:#94a3b8;font-size:13px">Символів: {len(text)}. SMS-частин: {parts}.</div>')
+    with left:
+        if found:
+            st.html(f'<div style="color:#fbbf24">⚠️ Приберіть перед погодженням: {", ".join(found)}.</div>')
+        if st.button("🚀 Передати на погодження", disabled=bool(found) or not text.strip(), width="stretch"):
+            draft(kind, f"{area} район", text.strip())
+            st.rerun()
 
 
 STAGES = [("Чернетка", "📝 Чернетки", "#fbbf24"), ("Погоджено", "✅ Погоджено", "#38bdf8"),
