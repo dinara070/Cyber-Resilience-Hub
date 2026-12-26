@@ -5,14 +5,16 @@ from difflib import SequenceMatcher
 import pandas as pd
 import streamlit as st
 
+import charts
 import logic as L
+import tables
 import map_page
 import more
 
 
 def show(rows):
     if rows:
-        st.dataframe(rows, hide_index=True, width="stretch")
+        tables.table(rows)
     else:
         st.info("Немає записів")
 
@@ -31,7 +33,7 @@ def overview():
         ("Є ізольовані активи", m["isolated"], 2 if m["isolated"] else 0)]])
     st.caption("База 96 балів, підсумок обмежений діапазоном 35–99.")
     active = [f"- {i['id']} [{i['severity']}] {i['title']}" for i in L.db()["incidents"]
-              if i["status"] == "Активний"]
+              if i["status"] != "Закритий"]
     text = (f"Передача зміни, {L.TODAY} {L.now()}\nІндекс: {m['score']}%\n\nАктивні інциденти:\n"
             + ("\n".join(active) or "немає"))
     st.download_button("⬇ Звіт передачі зміни", text, "shift.txt")
@@ -43,7 +45,7 @@ def assets():
     query = st.text_input("Пошук активу за назвою чи власником").lower()
     show([{"Актив": a["name"],
            "Відкриті вразливості": sum(v["asset"] == a["id"] and v["status"] != "Усунена" for v in more.vulns()),
-           "Активні інциденти": sum(i["assetId"] == a["id"] and i["status"] == "Активний" for i in d["incidents"]),
+           "Активні інциденти": sum(i["assetId"] == a["id"] and i["status"] != "Закритий" for i in d["incidents"]),
            "Події": sum(e["source"] == a["name"] for e in d["events"])}
           for a in d["assets"] if query in f"{a['name']} {a['owner']}".lower()])
 
@@ -52,9 +54,10 @@ def telemetry():
     st.subheader("Пошук і джерела подій")
     query = st.text_input("Пошук за повідомленням, правилом або джерелом").lower()
     found = [e for e in L.db()["events"] if query in f"{e['msg']} {e['rule']} {e['source']}".lower()]
-    show(found)
+    show([{"Подія": e["id"], "Час": e["time"], "Джерело": e["source"], "Рівень": e["severity"],
+           "Повідомлення": e["msg"]} for e in found])
     if found:
-        st.bar_chart(pd.Series([e["source"] for e in found]).value_counts())
+        charts.bar([e["source"] for e in found])
 
 
 def incidents():
@@ -66,7 +69,7 @@ def incidents():
             inc["assignee"] = who.strip()
             L.add_log(inc, f"Призначено відповідального: {who.strip()}")
             st.rerun()
-    pick = st.segmented_control("Статус", ["Усі", "Активний", "Закритий"], default="Усі")
+    pick = st.segmented_control("Статус", ["Усі", "Активний", "В роботі", "Локалізований", "Закритий"], default="Усі")
     show([{"ID": i["id"], "Рівень": i["severity"], "Статус": i["status"],
            "Відповідальний": i.get("assignee", "не призначено")}
           for i in L.db()["incidents"] if pick in (None, "Усі", i["status"])])
@@ -160,7 +163,7 @@ def vulnerabilities():
             due = st.date_input("Усунути до", date(2027, 1, 15), format="DD.MM.YYYY")
             if st.form_submit_button("Призначити строк"):
                 next(v for v in open_rows if v["id"] == vid)["due"] = f"{due:%d.%m.%Y}"
-        st.bar_chart(pd.Series([v["severity"] for v in open_rows]).value_counts())
+        charts.bar([v["severity"] for v in open_rows])
     show([{"Вразливість": v["title"], "Строк": v.get("due", "не задано")} for v in open_rows])
 
 
@@ -183,10 +186,11 @@ def works():
 def analytics():
     st.subheader("Навантаження команди")
     log = [x["actor"] for i in L.db()["incidents"] for x in i["log"]]
-    st.bar_chart(pd.Series(log).value_counts())
+    charts.bar(log)
     st.subheader("Інциденти за статусом і рівнем")
     frame = pd.DataFrame(L.db()["incidents"])
-    st.dataframe(pd.crosstab(frame["severity"], frame["status"]), width="stretch")
+    tables.table(pd.crosstab(frame["severity"], frame["status"]).reset_index()
+                 .rename(columns={"severity": "Рівень"}).to_dict("records"))
 
 
 SCREENS = [overview, assets, telemetry, incidents, grc, radar, map_extra, training,
