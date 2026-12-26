@@ -38,7 +38,7 @@ def find(table, item_id):
 
 def metrics():
     d = db()
-    active = [i for i in d["incidents"] if i["status"] == "Активний"]
+    active = [i for i in d["incidents"] if i["status"] != "Закритий"]
     crit = sum(i["severity"] == "Critical" for i in active)
     high = sum(i["severity"] == "High" for i in active)
     isolated = sum(a["status"] == "Ізольовано" for a in d["assets"])
@@ -144,7 +144,7 @@ def toggle_isolation(asset_id):
     a["status"] = "Ізольовано" if isolate else "Норма"
     text = (f"Актив «{a['name']}» переведено в режим ізоляції/резерву (було: {previous})"
             if isolate else f"Відновлено штатний режим роботи активу «{a['name']}»")
-    active = next((i for i in db()["incidents"] if i["status"] == "Активний"), None)
+    active = next((i for i in db()["incidents"] if i["status"] != "Закритий"), None)
     if active:
         add_log(active, text)
     st.toast(text)
