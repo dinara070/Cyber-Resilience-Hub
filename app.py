@@ -1,5 +1,6 @@
 import streamlit as st
 
+import arena
 import blackout
 import extras
 import logic as L
@@ -22,7 +23,7 @@ if index:
 toolbar = st.container()
 [ui.overview, views.assets, views.telemetry, views.incidents, views.grc, views.radar,
  map_page.map_screen, training.screen,
- more.vulnerabilities, more.works, more.analytics, blackout.screen, press.screen][index]()
+ more.vulnerabilities, more.works, more.analytics, blackout.screen, press.screen, arena.screen][index]()
 if page != "Навчання" and index < len(plus.SCREENS):
     plus.SCREENS[index]()
 # панель малюється після екрана (коли вибраний інцидент уже відомий), але стоїть над ним
