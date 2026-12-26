@@ -4,6 +4,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+import charts
 import logic as L
 
 
@@ -84,7 +85,7 @@ def complete(inc):
 def incidents():
     inc = L.find("incidents", st.session_state.selected)
     a, b, c, d = st.columns(4)
-    if inc["status"] == "Активний":
+    if inc["status"] != "Закритий":
         button(a, "✔ Закрити інцидент", change, inc, "status", "Закритий", "Інцидент закрито")
     else:
         button(a, "↩ Відкрити знову", change, inc, "status", "Активний", "Інцидент відкрито повторно")
@@ -106,7 +107,7 @@ def grc():
     levels = ["Critical", "High", "Medium", "Low", "Info"]
     counts = [sum(e["severity"] == s for e in L.db()["events"]) for s in levels]
     with st.expander("📊 Аналітика подій"):
-        st.bar_chart(pd.DataFrame({"Подій": counts}, index=levels))
+        charts.bar(dict(zip(levels, counts)))
 
 
 def radar():
