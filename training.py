@@ -1,6 +1,7 @@
 """Навчання у форматі гри: чергова зміна, пошук фішингу, рейтинг."""
 from html import escape
 
+import pandas as pd
 import streamlit as st
 
 import logic as L
@@ -116,15 +117,97 @@ def phishing():
     for ok, (sender, _, _, why) in zip(results, MAIL):
         (st.success if ok else st.error)(f"{sender}: {why}")
     st.subheader(f"Розпізнано {sum(results)} з {len(MAIL)}")
+    name = st.text_input("Ім’я для рейтингу", key="mail_name").strip()
+    if st.button("Записати результат фішингу", disabled=not name):
+        done = st.session_state.setdefault("mail_saved", set())
+        if name not in done:
+            done.add(name)
+            save(name, sum(results), len(MAIL), "Фішинг")
+            st.rerun()
+        st.info("Результат цього учасника вже записано.")
+
+
+LEVELS = [(0, "Стажер"), (400, "Черговий"), (900, "Інженер захисту"), (1500, "Хранитель мережі")]
+BADGES = [("⚡", "Перша зміна", "Пройти чергову зміну"), ("💎", "Без помилок", "Усі відповіді у вправі правильні"),
+          ("🎣", "Ловець фішингу", "Розпізнати всі повідомлення"), ("🔁", "Наполегливість", "Три результати в рейтингу")]
+
+
+def players():
+    result = {}
+    for r in L.db().get("scores", []):
+        p = result.setdefault(r["Учасник"], {"name": r["Учасник"], "points": 0, "runs": []})
+        p["points"] += r["Правильно"] * 100
+        p["runs"].append(r)
+    return sorted(result.values(), key=lambda p: -p["points"])
+
+
+def earned(p):
+    runs = p["runs"]
+    return [any(r.get("Вправа") == "Чергова зміна" for r in runs),
+            any(r["Правильно"] == r["З"] for r in runs),
+            any(r.get("Вправа") == "Фішинг" and r["Правильно"] == r["З"] for r in runs),
+            len(runs) >= 3]
+
+
+def podium(top):
+    steps = ""
+    for place, medal, height, color in [(1, "🥈", 110, "#cbd5e1"), (0, "🥇", 150, "#fde047"), (2, "🥉", 85, "#fb923c")]:
+        p = top[place] if place < len(top) else None
+        name = escape(p["name"]) if p else "Вільне місце"
+        points = f'{p["points"]} балів' if p else "чекає на вас"
+        steps += (f'<div style="flex:1;max-width:230px;text-align:center;color:#f1f5f9">'
+                  f'<div style="font-size:38px;opacity:{1 if p else .35}">{medal}</div>'
+                  f'<div style="font-weight:700;overflow-wrap:anywhere">{name}</div>'
+                  f'<div style="color:#94a3b8;font-size:13px;margin-bottom:8px">{points}</div>'
+                  f'<div style="height:{height}px;border-radius:14px 14px 0 0;border-top:4px solid {color};'
+                  f'background:linear-gradient({color}33,#111827)"></div></div>')
+    st.html(f'<div style="display:flex;justify-content:center;align-items:flex-end;gap:10px;padding:22px 16px 0;'
+            f'background:#0f172a;border:1px solid #26344d;border-radius:18px">{steps}</div>')
 
 
 def rating():
-    rows = sorted(L.db().get("scores", []), key=lambda r: r["Правильно"] / r["З"], reverse=True)
-    tables.table([{"Місце": n, "Учасник": r["Учасник"], "Вправа": r.get("Вправа", "Сценарії"),
-                   "Результат": f"{r['Правильно']} з {r['З']}"} for n, r in enumerate(rows, 1)])
+    ranking = players()
+    podium(ranking[:3])
+    total, goal = sum(p["points"] for p in ranking), 3000
+    st.progress(min(total / goal, 1.0), text=f"Командна ціль «Світло для області»: {total} з {goal} балів")
+    if not ranking:
+        st.markdown("Зала слави поки порожня. Пройдіть **чергову зміну** або **пошук фішингу** "
+                    "та запишіть свій результат.")
+    who = st.selectbox("Профіль учасника", [p["name"] for p in ranking]) if ranking else None
+    p = next((x for x in ranking if x["name"] == who), None)
+    if p:
+        level = max(n for n, (need, _) in enumerate(LEVELS) if p["points"] >= need)
+        if level + 1 < len(LEVELS):
+            need, title = LEVELS[level + 1]
+            st.progress(p["points"] / need, text=f"Рівень «{LEVELS[level][1]}». До «{title}»: {need - p['points']} балів")
+        else:
+            st.progress(1.0, text=f"Найвищий рівень: «{LEVELS[level][1]}»")
+    cards = "".join(
+        f'<div style="background:{"#10273d" if on else "#111827"};border:1px solid {"#38bdf8" if on else "#26344d"};'
+        f'border-radius:14px;padding:14px;text-align:center;color:#f1f5f9">'
+        f'<div style="font-size:30px;filter:{"none" if on else "grayscale(1)"}">{icon}</div><b>{title}</b>'
+        f'<div style="color:#94a3b8;font-size:13px">{how}</div>'
+        f'<div style="font-size:12px;color:{"#34d399" if on else "#64748b"}">{"Отримано" if on else "Ще не отримано"}</div></div>'
+        for (icon, title, how), on in zip(BADGES, earned(p) if p else [False] * 4))
+    st.subheader("Нагороди")
+    st.html(f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">{cards}</div>')
+    if ranking:
+        st.subheader("Усі учасники")
+        rows = [{"Місце": n, "Учасник": x["name"], "Балів": x["points"], "Спроб": len(x["runs"])}
+                for n, x in enumerate(ranking, 1)]
+        tables.table(rows)
+        st.download_button("⬇ Рейтинг (CSV)", pd.DataFrame(rows).to_csv(index=False).encode("utf-8-sig"),
+                           "rating.csv", "text/csv")
+
+
+CSS = """<style>
+.stApp [data-testid="stAlert"] *{color:#f1f5f9!important}
+.stApp [data-testid="stAlert"]>div,.stApp [data-testid="stAlertContainer"]{background:#16233b!important;border:1px solid #2b4a70;border-radius:12px}
+</style>"""
 
 
 def screen():
+    st.html(CSS)
     a, b, c = st.tabs(["⚡ Чергова зміна", "🎣 Знайди фішинг", "🏆 Рейтинг"])
     with a:
         shift()
