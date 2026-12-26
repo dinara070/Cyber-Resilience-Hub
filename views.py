@@ -4,6 +4,7 @@ import json
 import streamlit as st
 
 import logic as L
+import tables
 
 SEV = {"Critical": "red", "High": "orange", "Medium": "orange", "Low": "gray", "Info": "gray"}
 STATUS = {"Норма": "green", "Актуально": "green", "Попередження": "orange",
@@ -15,8 +16,7 @@ def badge(text, colors=STATUS):
 
 
 def table(rows, columns):
-    st.dataframe([{title: r[key] for key, title in columns.items()} for r in rows],
-                 hide_index=True, width="stretch")
+    tables.table([{title: r[key] for key, title in columns.items()} for r in rows])
 
 
 def overview():
@@ -88,14 +88,27 @@ def telemetry():
             "last_event_id": L.db()["events"][0]["id"]}, indent=2), language="json")
 
 
+STAGES = {"Активний": "🔴", "В роботі": "🟡", "Локалізований": "🔵", "Закритий": "🟢"}
+
+
+def set_stage(inc, key):
+    new = st.session_state[key]
+    if new and new != inc["status"]:
+        L.add_log(inc, f"Статус: {inc['status']} → {new}")
+        inc["status"] = new
+
+
 def incidents():
     left, right = st.columns([1, 2])
-    titles = {i["id"]: f"{i['id']} · {i['severity']} · {i['title']}" for i in L.db()["incidents"]}
+    titles = {i["id"]: f"{STAGES[i['status']]} {i['id']} · {i['severity']} · {i['title']}" for i in L.db()["incidents"]}
     iid = left.radio("Інциденти", list(titles), format_func=titles.get, key="selected")
     inc = L.find("incidents", iid)
     with right:
         st.subheader(inc["title"])
-        st.markdown(f"{badge(inc['severity'], SEV)} {inc['status']} · {inc['unit']} · {inc['createdAt']}")
+        st.markdown(f"{badge(inc['severity'], SEV)} {inc['unit']} · {inc['createdAt']}")
+        key = f"stage_{iid}_{inc['status']}"
+        st.segmented_control("Статус", list(STAGES), default=inc["status"], key=key,
+                             format_func=lambda s: f"{STAGES[s]} {s}", on_change=set_stage, args=(inc, key))
         st.write(inc["summary"])
         done, total = sum(c["done"] for c in inc["checklist"]), len(inc["checklist"])
         st.progress(done / total, text=f"Плейбук ізоляції: {done}/{total}")
