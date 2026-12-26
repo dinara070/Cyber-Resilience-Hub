@@ -2,10 +2,11 @@
 import math
 
 import pandas as pd
-import pydeck as pdk
 import streamlit as st
 
 import logic as L
+import mapview
+import tables
 
 HUB = "Шаргород"
 TOWNS = {  # орієнтовні координати центрів міст
@@ -61,20 +62,7 @@ def map_screen():
     points = [{**u, "color": RGB[u["status"]], "size": 7000 if u["name"] == HUB else 3800,
                "label": f"★ {HUB}" if u["name"] == HUB else u["name"]}
               for u in rows if u["status"] in shown]
-    lines = [{"from": [TOWNS[HUB][1], TOWNS[HUB][0]], "to": [u["lon"], u["lat"]]}
-             for u in rows if u["brigade"]]
-    st.pydeck_chart(pdk.Deck(
-        map_style="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-        initial_view_state=pdk.ViewState(latitude=48.98, longitude=28.55, zoom=7.4),
-        layers=[
-            pdk.Layer("LineLayer", lines, get_source_position="from", get_target_position="to",
-                      get_color=[56, 189, 248], get_width=3),
-            pdk.Layer("ScatterplotLayer", points, get_position="[lon, lat]", get_fill_color="color",
-                      get_radius="size", pickable=True),
-            pdk.Layer("TextLayer", points, get_position="[lon, lat]", get_text="label", get_size=14,
-                      get_color=[241, 245, 249], get_pixel_offset=[0, -18], character_set="auto"),
-        ],
-        tooltip={"text": "{name}\n{type}\nСтатус: {status}"}), height=560)
+    mapview.draw(rows, points, HUB)
 
     names = [u["name"] for u in rows]
     u = rows[names.index(st.selectbox("Керування дільницею", names))]
@@ -89,7 +77,7 @@ def map_screen():
     table = pd.DataFrame([{"Дільниця": x["name"], "Тип": x["type"], "Статус": x["status"],
                            "Бригада": "На виїзді" if x["brigade"] else "—",
                            "Км від Шаргорода": distance(x)} for x in rows])
-    st.dataframe(table, hide_index=True, width="stretch")
+    tables.table(table.to_dict("records"))
     st.download_button("⬇ Дільниці (CSV)", table.to_csv(index=False).encode("utf-8-sig"),
                        "units.csv", "text/csv")
 
