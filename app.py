@@ -5,6 +5,7 @@ import logic as L
 import map_page
 import more
 import plus
+import training
 import ui
 import views
 
@@ -18,9 +19,10 @@ if index:
     st.subheader(page)
 toolbar = st.container()
 [ui.overview, views.assets, views.telemetry, views.incidents, views.grc, views.radar,
- map_page.map_screen, map_page.training_screen,
+ map_page.map_screen, training.screen,
  more.vulnerabilities, more.works, more.analytics][index]()
-plus.SCREENS[index]()
+if page != "Навчання":
+    plus.SCREENS[index]()
 # панель малюється після екрана (коли вибраний інцидент уже відомий), але стоїть над ним
 if index < 6:
   with (st.container() if index == 0 else toolbar):
