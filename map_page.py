@@ -74,7 +74,7 @@ def map_screen():
     cols[1].button("🟡 Увага", on_click=update, args=(u, "status", "Увага"), width="stretch")
     cols[2].button("🟢 Норма", on_click=update, args=(u, "status", "Норма"), width="stretch")
     cols[3].button("⚠️ Створити інцидент", on_click=incident, args=(u,), width="stretch")
-    table = pd.DataFrame([{"Дільниця": x["name"], "Тип": x["type"], "Статус": x["status"],
+    table = pd.DataFrame([{"Дільниця": x["name"], "Район": mapview.raion_of(x["lon"], x["lat"]), "Тип": x["type"], "Статус": x["status"],
                            "Бригада": "На виїзді" if x["brigade"] else "—",
                            "Км від Шаргорода": distance(x)} for x in rows])
     tables.table(table.to_dict("records"))
