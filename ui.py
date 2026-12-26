@@ -57,6 +57,10 @@ CSS = """<style>
 .stApp [data-testid="stDateInput"] :is(div[data-baseweb],div[role="group"]),.stApp [data-testid="stFileUploaderDropzone"]{background:#141b2b!important;color:#f1f5f9!important;border-color:#334155!important}
 .stApp [data-testid="stDateInput"] :is(input,span,[role="spinbutton"],svg),.stApp [data-testid="stFileUploaderDropzone"] :is(span,small,div,svg){color:#f1f5f9!important}
 .stApp [data-testid="stFileUploaderDropzone"] button{background:#10273d!important;border-color:#1e5a85!important;color:#f1f5f9!important}
+/* багаторядкове поле та поле часу */
+.stApp :is([data-testid="stTextArea"],[data-testid="stTimeInput"]) :is(div[data-baseweb],div[role="group"],textarea){background:#141b2b!important;border-color:#334155!important}
+.stApp [data-testid="stTextArea"] textarea{color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9;caret-color:#f1f5f9}
+.stApp [data-testid="stTimeInput"] :is(div,input,span,svg){color:#f1f5f9!important}
 </style>"""
 
 
