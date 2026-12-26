@@ -63,7 +63,7 @@ def header():
 
 
 def nav():
-    icons = ["home", "inventory_2", "bar_chart", "warning", "verified_user", "language", "map", "school"]
+    icons = ["home", "inventory_2", "bar_chart", "warning", "verified_user", "language", "map", "school", "bug_report", "event", "timer"]
     count = L.metrics()["active"]
 
     def label(p):
