@@ -15,7 +15,7 @@ CSS = """<style>
 .brand b{font-size:22px}.muted{color:#94a3b8;font-size:14px}
 .demo{color:#fbbf24;background:#2b2314;border:1px solid #6b4e12;border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700;margin-left:8px}
 .st-key-page{border-block:1px solid #1e293b;padding:8px 0}
-.st-key-page [role="radiogroup"]{flex-wrap:nowrap;overflow-x:auto;gap:8px;width:100%}
+.st-key-page [role="radiogroup"]{flex-wrap:wrap;gap:8px;width:100%}
 .st-key-page [role="radiogroup"] label{padding:10px 14px;border-radius:12px;border:1px solid transparent;white-space:nowrap;margin:0}
 .st-key-page [role="radiogroup"] label>div:first-child:not(:only-child){display:none}
 .st-key-page label:has(input:checked){background:#10273d;border-color:#1e5a85;color:#38bdf8}
