@@ -23,7 +23,7 @@ def bar(data):
     bars = base.mark_bar(cornerRadiusEnd=6, size=20).encode(color=alt.Color("Колір:N", scale=None))
     values = base.mark_text(align="left", dx=6, color="#f1f5f9").encode(text="Кількість:Q")
     chart = ((bars + values)
-             .properties(height=max(140, 38 * len(frame)), background="#111827", padding=16)
+             .properties(height=max(140, 38 * len(frame)), background="#111827", padding={"left": 16, "right": 28, "top": 16, "bottom": 16})
              .configure_view(strokeWidth=0)
              .configure_axis(labelColor="#cbd5e1", gridColor="#1e293b", domainColor="#334155",
                              labelFontSize=13))
