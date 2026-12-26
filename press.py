@@ -5,7 +5,6 @@ from html import escape
 import streamlit as st
 
 import logic as L
-import tables
 
 TEMPLATES = {
     "Відключення світла": "Шановні споживачі! У районі «{area}» тимчасово немає електропостачання. Бригади працюють. "
@@ -66,41 +65,103 @@ def composer():
             st.html('<div style="color:#34d399">✓ Автоперевірка не знайшла ризикованих слів. '
                     'Факти все одно перевірте.</div>')
         if st.button("Передати на погодження", disabled=bool(found) or not text.strip()):
-            posts().insert(0, {"kind": kind, "area": area, "text": text.strip(), "status": "Чернетка",
+            posts().insert(0, {"kind": kind, "area": f"{area} район", "text": text.strip(), "status": "Чернетка",
                                "history": [f"{L.now()} {L.actor()}: створено"]})
             st.toast("Чернетку додано в чергу")
     with right:
         phone(text)
 
 
+STAGES = [("Чернетка", "📝 Чернетки", "#fbbf24"), ("Погоджено", "✅ Погоджено", "#38bdf8"),
+          ("Опубліковано", "📢 В ефірі", "#34d399")]
+VERDICTS = {"Неправда": "#f87171", "Правда": "#34d399", "Перевіряється": "#fbbf24"}
+
+
+def draft(kind, area, text):
+    posts().insert(0, {"kind": kind, "area": area, "text": text, "status": "Чернетка",
+                       "history": [f"{L.now()} {L.actor()}: створено"]})
+    st.toast("Чернетку додано на дошку")
+
+
+def box(color, body):
+    st.html(f'<div style="background:#111827;border:1px solid {color}55;border-top:4px solid {color};'
+            f'border-radius:14px;padding:14px;color:#f1f5f9;overflow-wrap:anywhere;line-height:1.5">{body}</div>')
+
+
 def queue():
-    if not posts():
-        st.markdown("Черга порожня. Складіть повідомлення на вкладці «Скласти».")
     allowed = st.session_state.role in APPROVERS
-    if posts() and not allowed:
-        st.caption("Погоджувати можуть ролі CISO та Керівництво. Роль перемикається вгорі сторінки.")
-    for n, p in enumerate(posts()):
-        with st.container(border=True):
-            st.markdown(f"**{p['kind']}**, {p['area']} р-н. Статус: **{p['status']}**")
-            st.write(p["text"])
-            st.caption(" → ".join(p["history"]))
-            if p["status"] == "Чернетка":
-                st.button("Погодити", key=f"ok_{n}", disabled=not allowed, on_click=move, args=(p, "Погоджено"))
-            elif p["status"] == "Погоджено":
-                st.button("Позначити опублікованим", key=f"pub_{n}", on_click=move, args=(p, "Опубліковано"))
+    st.caption("Шлях повідомлення: чернетка → погодження (CISO або Керівництво) → ефір.")
+    for col, (status, title, color) in zip(st.columns(3), STAGES):
+        with col:
+            items = [p for p in posts() if p["status"] == status]
+            box(color, f"<b>{title}</b> <span style='float:right'>{len(items)}</span>")
+            if not items:
+                box("#334155", "<div style='text-align:center;color:#94a3b8;padding:18px 0'>Поки порожньо</div>")
+            for p in items:
+                n = posts().index(p)
+                box(color, f"<b>{escape(p['kind'])}</b><div style='color:#94a3b8;font-size:13px'>{escape(p['area'])}"
+                           f"</div><p>{escape(p['text'])}</p><div style='color:#94a3b8;font-size:12px'>"
+                           f"{escape(p['history'][-1])}</div>")
+                if status == "Чернетка":
+                    st.button("Погодити", key=f"ok_{n}", disabled=not allowed, on_click=move,
+                              args=(p, "Погоджено"), width="stretch")
+                elif status == "Погоджено":
+                    st.button("Опублікувати (демо)", key=f"pub_{n}", on_click=move,
+                              args=(p, "Опубліковано"), width="stretch")
+    if not posts():
+        st.button("✨ Створити приклад чернетки", on_click=draft,
+                  args=("Шахраї", "Жмеринський район",
+                        "Увага! Шахраї надсилають фальшиві рахунки за світло. Не переходьте за посиланнями."))
+    elif not allowed:
+        st.caption("Щоб погодити, виберіть угорі роль CISO або Керівництво.")
     st.caption("Демо: застосунок нікуди не надсилає повідомлення.")
+
+
+def heard(rumor):
+    rumor["heard"] = rumor.get("heard", 1) + 1
+
+
+def set_verdict(rumor, key):
+    if st.session_state[key]:
+        rumor["Вердикт"] = st.session_state[key]
 
 
 def rumors():
     rows = L.db().setdefault("rumors", [
-        {"Чутка": "Світла не буде тиждень", "Вердикт": "Неправда", "Відповідь": "Графік повідомляємо офіційно."}])
+        {"Чутка": "Світла не буде тиждень", "Вердикт": "Неправда", "Відповідь": "Графік повідомляємо офіційно.",
+         "heard": 7},
+        {"Чутка": "За SMS із посиланням треба доплатити за світло", "Вердикт": "Перевіряється",
+         "Відповідь": "Не переходьте за посиланням, доки триває перевірка.", "heard": 4}])
+    total = sum(r.get("heard", 1) for r in rows)
+    false = sum(r.get("heard", 1) for r in rows if r["Вердикт"] != "Правда")
+    heat = round(false / total * 100) if total else 0
+    st.progress(heat / 100, text=f"🌡️ Температура чуток: {heat}% згадок неправдиві або не перевірені")
+
+    cols = st.columns(2)
+    for n, r in enumerate(sorted(rows, key=lambda x: -x.get("heard", 1))):
+        with cols[n % 2]:
+            color = VERDICTS[r["Вердикт"]]
+            box(color, f"<span style='float:right;color:{color};border:2px solid {color};border-radius:8px;"
+                       f"padding:2px 10px;font-weight:700;transform:rotate(4deg)'>{r['Вердикт']}</span>"
+                       f"<b>«{escape(r['Чутка'])}»</b><p style='color:#cbd5e1'>{escape(r['Відповідь'])}</p>"
+                       f"<span style='color:#94a3b8;font-size:13px'>👂 Почули: {r.get('heard', 1)}</span>")
+            key = f"verdict_{rows.index(r)}_{r['Вердикт']}"
+            st.segmented_control("Вердикт", list(VERDICTS), default=r["Вердикт"], key=key,
+                                 on_change=set_verdict, args=(r, key), label_visibility="collapsed")
+            a, b = st.columns(2)
+            a.button("👂 Я теж чув", key=f"heard_{rows.index(r)}", on_click=heard, args=(r,), width="stretch")
+            reply = f"Щодо чутки «{r['Чутка']}». {r['Відповідь']}"
+            b.button("✍️ У чернетку", key=f"reply_{rows.index(r)}", on_click=draft,
+                     args=("Відповідь на чутку", "Уся область", reply), width="stretch",
+                     disabled=r["Вердикт"] == "Перевіряється" or bool(problems(reply)))
+
     with st.form("rumor", clear_on_submit=True):
-        rumor = st.text_input("Що говорять люди")
-        verdict = st.selectbox("Вердикт", ["Перевіряється", "Правда", "Неправда"])
+        rumor = st.text_input("Нова чутка: що говорять люди")
+        verdict = st.selectbox("Вердикт", list(VERDICTS), index=2)
         reply = st.text_input("Коротка відповідь")
-        if st.form_submit_button("Додати") and rumor.strip():
-            rows.insert(0, {"Чутка": rumor.strip(), "Вердикт": verdict, "Відповідь": reply.strip() or "—"})
-    tables.table(rows)
+        if st.form_submit_button("Додати чутку") and rumor.strip():
+            rows.append({"Чутка": rumor.strip(), "Вердикт": verdict, "Відповідь": reply.strip() or "—", "heard": 1})
+            st.rerun()
 
 
 def screen():
