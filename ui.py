@@ -53,6 +53,10 @@ CSS = """<style>
 .stApp [data-testid="stButtonGroup"] button *{color:#f1f5f9!important}
 .stApp [data-testid="stButtonGroup"] button:is([data-testid*="Active"],[aria-checked="true"],[aria-pressed="true"],[data-selected="true"]){background:#10273d!important;border-color:#38bdf8!important}
 .stApp [data-testid="stButtonGroup"] button:is([data-testid*="Active"],[aria-checked="true"],[aria-pressed="true"],[data-selected="true"]) *{color:#38bdf8!important}
+/* поле дати та завантаження файлу */
+.stApp [data-testid="stDateInput"] :is(div[data-baseweb],div[role="group"]),.stApp [data-testid="stFileUploaderDropzone"]{background:#141b2b!important;color:#f1f5f9!important;border-color:#334155!important}
+.stApp [data-testid="stDateInput"] :is(input,span,[role="spinbutton"],svg),.stApp [data-testid="stFileUploaderDropzone"] :is(span,small,div,svg){color:#f1f5f9!important}
+.stApp [data-testid="stFileUploaderDropzone"] button{background:#10273d!important;border-color:#1e5a85!important;color:#f1f5f9!important}
 </style>"""
 
 
