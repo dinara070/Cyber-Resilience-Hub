@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 import logic as L
+import tables
 
 WEIGHT = {"Критична": 3, "Висока": 2, "Середня": 1}
 BASE = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1}
@@ -99,8 +100,8 @@ def works_rows():
 def works():
     rows, names = works_rows(), asset_names()
     st.caption(f"Звірка подій телеметрії з вікнами робіт за {L.TODAY}.")
-    st.dataframe([{"Актив": names[w["asset"]], "Початок": w["start"], "Кінець": w["end"],
-                   "Роботи": w["note"]} for w in rows], hide_index=True, width="stretch")
+    tables.table([{"Актив": names[w["asset"]], "Початок": w["start"], "Кінець": w["end"],
+                   "Роботи": w["note"]} for w in rows])
     with st.form("new_work", clear_on_submit=True):
         asset = st.selectbox("Актив", list(names), format_func=names.get)
         a, b = st.columns(2)
@@ -123,7 +124,7 @@ def works():
         result.append({"Подія": e["id"], "Час": e["time"], "Джерело": e["source"],
                        "Рівень": e["severity"],
                        "Висновок": f"У вікні: {match['note']}" if match else "Поза вікном робіт"})
-    st.dataframe(result, hide_index=True, width="stretch")
+    tables.table(result)
     st.caption("Збіг із вікном робіт не виключає атаку: підтвердьте дії з виконавцем.")
     download(result, "correlation.csv")
 
@@ -150,7 +151,7 @@ def analytics():
     st.caption(f"Розрахунковий час: {ref:%d.%m.%Y %H:%M}. Норми SLA демонстраційні.")
     sla = []
     for i in incidents:
-        if i["status"] != "Активний":
+        if i["status"] == "Закритий":
             continue
         left = SLA_MIN[i["severity"]] - int((ref - stamp(i)).total_seconds() // 60)
         sla.append({"Інцидент": i["id"], "Рівень": i["severity"], "Залишок, хв": left,
@@ -158,14 +159,14 @@ def analytics():
     a, b = st.columns(2)
     a.metric("Активні інциденти", len(sla), border=True)
     b.metric("Порушено SLA", sum(x["SLA"] == "Порушено" for x in sla), border=True)
-    st.dataframe(sla, hide_index=True, width="stretch")
+    tables.table(sla)
 
     st.subheader("Єдиний журнал рішень")
     query = st.text_input("Пошук у журналі").strip().lower()
     log = [{"Інцидент": i["id"], "Час": x["time"], "Хто": x["actor"], "Дія": x["action"]}
            for i in incidents for x in i["log"]]
     log = [r for r in log if query in " ".join(r.values()).lower()]
-    st.dataframe(log, hide_index=True, width="stretch")
+    tables.table(log)
     download(log, "journal.csv")
 
     st.subheader("Резервна копія сесії")
