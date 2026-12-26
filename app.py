@@ -3,6 +3,7 @@ import streamlit as st
 import extras
 import logic as L
 import map_page
+import more
 import ui
 import views
 
@@ -16,7 +17,8 @@ if index:
     st.subheader(page)
 toolbar = st.container()
 [ui.overview, views.assets, views.telemetry, views.incidents, views.grc, views.radar,
- map_page.map_screen, map_page.training_screen][index]()
+ map_page.map_screen, map_page.training_screen,
+ more.vulnerabilities, more.works, more.analytics][index]()
 # панель малюється після екрана (коли вибраний інцидент уже відомий), але стоїть над ним
 if index < 6:
   with (st.container() if index == 0 else toolbar):
