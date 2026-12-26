@@ -48,6 +48,11 @@ CSS = """<style>
 .stApp .st-key-r_CISO button p{color:#34d399}
 .stApp .st-key-r_EXEC button p{color:#c084fc}
 .st-key-page [role="radiogroup"]{gap:2px}.st-key-page [role="radiogroup"] label{padding:8px}.st-key-page label p{font-size:13px}
+/* кнопки вибору статусу */
+.stApp [data-testid="stButtonGroup"] button{background:#141b2b!important;border-color:#334155!important}
+.stApp [data-testid="stButtonGroup"] button *{color:#f1f5f9!important}
+.stApp [data-testid="stButtonGroup"] button:is([data-testid*="Active"],[aria-checked="true"],[aria-pressed="true"],[data-selected="true"]){background:#10273d!important;border-color:#38bdf8!important}
+.stApp [data-testid="stButtonGroup"] button:is([data-testid*="Active"],[aria-checked="true"],[aria-pressed="true"],[data-selected="true"]) *{color:#38bdf8!important}
 </style>"""
 
 
